@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Cinética e Equilíbrio Químico: Velocidade e Pressão</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+
+        body {
+            font-family: 'Roboto', Arial, sans-serif;
+            margin: 20px;
+            background: linear-gradient(135deg, #e3f2fd, #f3e5f5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 700;
+            font-size: 2.2em;
+            color: #1976d2;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        p {
+            text-align: center;
+            max-width: 800px;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            color: #555;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            background: #ffffff;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            margin-top: 20px;
+        }
+
+        .simulation-section {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 30px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        #simulationCanvas {
+            border: 3px solid #1976d2;
+            background-color: #fafafa;
+            cursor: pointer;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            transition: box-shadow 0.3s ease;
+            position: relative;
+        }
+
+        #simulationCanvas:hover {
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-width: 320px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 500;
+            color: #424242;
+            font-size: 1em;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            transition: background 0.3s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #1976d2;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #1976d2;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 10px 16px;
+            cursor: pointer;
+            background: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 1em;
+            transition: background 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        button:hover {
+            background: #1565c0;
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .data {
+            background: linear-gradient(135deg, #e8f5e8, #f1f8e9);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 5px solid #4caf50;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .data p {
+            margin: 8px 0;
+            font-weight: 500;
+            color: #2e7d32;
+        }
+
+        #chart {
+            width: 100%;
+            max-width: 500px;
+            height: 300px;
+            margin-top: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .resize-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 768px) {
+            .simulation-section {
+                flex-direction: column;
+                align-items: center;
+            }
+            .controls {
+                min-width: 280px;
+            }
+            h1 {
+                font-size: 1.8em;
+            }
+            p {
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Simulador Interativo: Efeitos da Pressão na Velocidade de Reação e Equilíbrio</h1>
+    <p>Este simulador representa uma reação reversível A + B ⇌ C em fase gasosa. Varie a pressão para ver como ela afeta a velocidade (cinética) e o equilíbrio microscopicamente (colisões de bolinhas) e macroscopicamente (gráficos e constantes). Use os controles para iniciar, pausar, reiniciar e redimensionar a caixa de simulação.</p>
+    
+    <div class="main-container">
+        <div class="simulation-section">
+            <div id="simulationCanvas" style="position: relative; overflow: hidden;">
+                <canvas id="canvas"></canvas>
+                <div id="resizer" style="position: absolute; bottom: 0; right: 0; width: 15px; height: 15px; background-color: #1976d2; cursor: se-resize;"></div>
+            </div>
+            <div class="controls">
+                <div class="control-group">
+                    <label for="pressureSlider">Pressão (atm): <span id="pressureValue">1</span></label>
+                    <input type="range" id="pressureSlider" min="0.5" max="5" step="0.1" value="1">
+                </div>
+                <div class="buttons">
+                    <button id="startButton">Iniciar</button>
+                    <button id="pauseButton">Pausar</button>
+                    <button id="resetButton">Reiniciar</button>
+                </div>
+                <div class="data">
+                    <p>Velocidade Inicial (v = k[A][B]): <span id="velocity">0</span></p>
+                    <p>Constante de Equilíbrio (K = [C]/[A][B]): <span id="K">0</span></p>
+                    <p>Tempo: <span id="time">0</span> s</p>
+                </div>
+            </div>
+        </div>
+        <canvas id="chart"></canvas>
+    </div>
+
+    <script>
+        // Variáveis globais
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = []; // Array de partículas: {x, y, vx, vy, type: 'A', 'B', 'C'}
+        let pressure = 1; // Pressão inicial (atm)
+        let time = 0; // Tempo da simulação
+        let concentrations = { A: 100, B: 100, C: 0 }; // Concentrações iniciais
+        let k = 0.001; // Constante de velocidade (ajustável)
+        let Ea = 50; // Energia de ativação (kJ/mol, fixa)
+        let T = 300; // Temperatura (K, fixa)
+        let isRunning = false; // Controle da animação (inicia pausado)
+        let currentWidth = 400; // Largura atual do canvas
+        let currentHeight = 300; // Altura atual do canvas
+        let chartData = { labels: [], datasets: [
+            { label: '[A]', data: [], borderColor: 'blue', fill: false },
+            { label: '[B]', data: [], borderColor: 'red', fill: false },
+            { label: '[C]', data: [], borderColor: 'green', fill: false }
+        ]};
+        const chart = new Chart(document.getElementById('chart'), {
+            type: 'line',
+            data: chartData,
+            options: { responsive: true, 
+                indexAxis: 'x', // Torna o gráfico vertical
+                scales: { 
+                    x: { title: { display: true, text: 'Tempo (s)' } }, 
+                    y: { title: { display: true, text: 'Concentração' } } 
+                } 
+            }
+        });
+
+        // Função para inicializar partículas (baseado em pressão)
+        function initParticles() {
+            particles = [];
+            const numParticles = Math.floor(pressure * 50); // Mais pressão = mais partículas
+            for (let i = 0; i < numParticles; i++) {
+                let type;
+                if (i < numParticles / 3) type = 'A';
+                else if (i < 2 * numParticles / 3) type = 'B';
+                else type = 'C';
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 2,
+                    vy: (Math.random() - 0.5) * 2,
+                    type: type
+                });
+            }
+            concentrations = { A: Math.floor(numParticles / 3), B: Math.floor(numParticles / 3), C: Math.floor(numParticles / 3) };
+            time = 0;
+            chartData.labels = [];
+            chartData.datasets[0].data = [];
+            chartData.datasets[1].data = [];
+            chartData.datasets[2].data = [];
+            currentWidth = canvas.width;
+            currentHeight = canvas.height;
+        }
+
+        // Função para detectar colisões e reações (teoria das colisões + Arrhenius)
+        function checkCollisions() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 10) { // Raio de colisão
+                        // Probabilidade de reação: e^(-Ea/RT) * frequência (aumenta com pressão)
+                        const prob = Math.exp(-Ea / (8.314 * T)) * (pressure / 1); // Simplificado
+                        if (Math.random() < prob && particles[i].type === 'A' && particles[j].type === 'B') {
+                            // Reação direta: A + B -> C
+                            particles[i].type = 'C';
+                            particles.splice(j, 1); // Remove B
+                            concentrations.A--;
+                            concentrations.B--;
+                            concentrations.C++;
+                        } else if (Math.random() < prob * 0.5 && particles[i].type === 'C') { // Reação inversa mais rara para equilíbrio
+                            // Reação inversa: C -> A + B
+                            particles[i].type = 'A';
+                            particles.push({ x: particles[i].x, y: particles[i].y, vx: 0, vy: 0, type: 'B' });
+                            concentrations.A++;
+                            concentrations.B++;
+                            concentrations.C--;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Função para atualizar animação
+        function update() {
+            if (!isRunning) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                // Movimento (velocidade aumenta com pressão)
+                p.x += p.vx * (pressure * 0.5);
+                p.y += p.vy * (pressure * 0.5);
+                // Bordas (reflexão)
+                if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+                // Desenhar bolinha
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = p.type === 'A' ? 'blue' : p.type === 'B' ? 'red' : 'green';
+                ctx.fill();
+            });
+            checkCollisions();
+            time += 0.1;
+            // Atualizar gráfico e dados a cada 1s
+            if (Math.floor(time) % 1 === 0 && chartData.labels.length < 100) {
+                chartData.labels.push(time.toFixed(1));
+                chartData.datasets[0].data.push(concentrations.A);
+                chartData.datasets[1].data.push(concentrations.B);
+                chartData.datasets[2].data.push(concentrations.C);
+                chart.update();
+            }
+            document.getElementById('velocity').innerText = (k * concentrations.A * concentrations.B).toFixed(2);
+            document.getElementById('K').innerText = (concentrations.C / (concentrations.A * concentrations.B) || 0).toFixed(4);
+            document.getElementById('time').innerText = time.toFixed(1);
+            requestAnimationFrame(update);
+        }
+
+        // Eventos
+        document.getElementById('pressureSlider').addEventListener('input', (e) => {
+            pressure = parseFloat(e.target.value);
+            document.getElementById('pressureValue').innerText = pressure;
+            initParticles(); // Reinicia com nova pressão
+        });
+
+        // Lógica de redimensionamento da caixa com o mouse
+        const resizer = document.getElementById('resizer');
+        let isResizing = false;
+
+        resizer.addEventListener('mousedown', (e) => {
+            isResizing = true;
+            const startX = e.clientX;
+            const startY = e.clientY;
+
+            const startWidth = canvas.width;
+            const startHeight = canvas.height;
+
+            const onMouseMove = (e) => {
+                if (!isResizing) return;
+                const width = startWidth + e.clientX - startX;
+                const height = startHeight + e.clientY - startY;
+                // Limitar a largura e altura do canvas
+                if (width > 200 && width < 600 && height > 150 && height < 400) {
+                    canvas.width = width;
+                    canvas.height = height;
+                    initParticles();
+                }
+            };
+
+            const onMouseUp = () => {
+                isResizing = false;
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+            };
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        });
+
+        document.getElementById('startButton').addEventListener('click', () => {
+            if (!isRunning) {
+                isRunning = true;
+                update();
+            }
+        });
+        document.getElementById('pauseButton').addEventListener('click', () => {
+            isRunning = false;
+        });
+        document.getElementById('resetButton').addEventListener('click', () => {
+            isRunning = false;
+            initParticles();
+            chart.update();
+        });
+
+        // Inicialização
+        initParticles();
+    </script>
+</body>
+</html>
